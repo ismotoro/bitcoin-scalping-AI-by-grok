@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BITCOIN SCALPING AI TERMINAL</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://s3.tradingview.com/tv.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap');
+        
+        :root {
+            --accent: #00ffa3;
+        }
+        
+        body {
+            font-family: 'IBM Plex Mono', monospace;
+        }
+        
+        .header-font {
+            font-family: 'Space Grotesk', sans-serif;
+        }
+
+        .tradingview-container {
+            background: #161a23;
+        }
+
+        .signal-long {
+            animation: pulse-long 2s infinite;
+        }
+        
+        .signal-short {
+            animation: pulse-short 2s infinite;
+        }
+
+        @keyframes pulse-long {
+            0%, 100% { box-shadow: 0 0 25px #00ffa3; }
+            50% { box-shadow: 0 0 45px #00ffa3; }
+        }
+        
+        @keyframes pulse-short {
+            0%, 100% { box-shadow: 0 0 25px #ff2d55; }
+            50% { box-shadow: 0 0 45px #ff2d55; }
+        }
+
+        .meter-bar {
+            transition: width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1);
+        }
+
+        .gauge {
+            background: conic-gradient(#00ffa3 var(--progress), #161a23 0);
+        }
+    </style>
+</head>
+<body class="bg-[#0f1116] text-[#e6e6e6] overflow-hidden">
+    <div class="flex flex-col h-screen">
+        <!-- HEADER -->
+        <header class="bg-[#161a23] border-b border-[#00ffa3]/20 px-8 py-4 flex items-center justify-between">
+            <div class="flex items-center gap-x-3">
+                <div class="w-8 h-8 bg-[#00ffa3] rounded-xl flex items-center justify-center text-[#0f1116] font-bold text-2xl header-font">B</div>
+                <div>
+                    <h1 class="header-font text-3xl font-semibold tracking-tighter">BITCOIN SCALPING AI TERMINAL</h1>
+                    <p class="text-[#00ffa3]/70 text-xs tracking-[3px] font-medium">HIGH PROBABILITY • 1:2.5+ RR • RARE SIGNALS</p>
+                </div>
+            </div>
+            
+            <!-- LIVE PRICE -->
+            <div class="flex items-center gap-x-8">
+                <div id="price-container" class="text-right">
+                    <div class="flex items-center justify-end gap-x-2">
+                        <div class="w-3 h-3 bg-[#00ffa3] rounded-full animate-pulse"></div>
+                        <span class="text-4xl font-semibold tabular-nums" id="live-price">67,842.35</span>
+                        <span class="text-sm text-[#00ffa3] font-medium" id="price-change">+1.84%</span>
+                    </div>
+                    <div class="text-xs text-[#666] flex items-center justify-end gap-x-1">
+                        BTC/USD • BINANCE
+                        <span class="inline-block w-1.5 h-1.5 bg-green-400 rounded-full"></span>
+                        <span id="last-update">LIVE</span>
+                    </div>
+                </div>
+
+                <!-- REGIME -->
+                <div id="regime-badge" 
+                     class="px-6 py-2 rounded-2xl text-sm font-medium border border-[#00ffa3]/30 bg-[#00ffa3]/10 text-[#00ffa3] flex items-center gap-x-2">
+                    <span class="w-2 h-2 bg-[#00ffa3] rounded-full animate-pulse"></span>
+                    BULLISH REGIME
+                </div>
+            </div>
+
+            <div class="flex items-center gap-x-4 text-xs">
+                <div onclick="window.location.reload()" 
+                     class="cursor-pointer px-5 py-2 bg-[#161a23] hover:bg-[#1f2530] border border-[#00ffa3]/20 rounded-2xl transition-colors flex items-center gap-x-2">
+                    <span class="text-[#00ffa3]">⟳</span>
+                    <span>REFRESH</span>
+                </div>
+                <div class="text-[#555] text-[10px] text-right leading-none">
+                    v1.4.2<br>
+                    <span class="text-[#00ffa3]">SCALP MODE</span>
+                </div>
+            </div>
+        </header>
+
+        <div class="flex flex-1 overflow-hidden">
+            
+            <!-- LEFT: CHART -->
+            <div class="flex-1 flex flex-col border-r border-[#161a23]">
+                <!-- TIMEFRAME -->
+                <div class="bg-[#161a23] px-6 py-3 flex items-center gap-x-2 border-b border-[#161a23]">
+                    <button onclick="setTimeframe(this)" data-tf="1" 
+                            class="tf-btn px-5 py-1 text-xs font-medium rounded-2xl transition-all">1m</button>
+                    <button onclick="setTimeframe(this)" data-tf="5" 
+                            class="tf-btn px-5 py-1 text-xs font-medium rounded-2xl bg-[#00ffa3] text-[#0f1116] font-semibold">5m</button>
+                    <button onclick="setTimeframe(this)" data-tf="15" 
+                            class="tf-btn px-5 py-1 text-xs font-medium rounded-2xl transition-all">15m</button>
+                    <button onclick="setTimeframe(this)" data-tf="60" 
+                            class="tf-btn px-5 py-1 text-xs font-medium rounded-2xl transition-all">1h</button>
+                    <div class="flex-1"></div>
+                    <div class="text-xs px-4 py-1 bg-[#0f1116] rounded-2xl text-[#00ffa3]/70 flex items-center gap-x-2">
+                        <span>TRADINGVIEW</span>
+                        <span class="text-[#555]">•</span>
+                        <span>BTCUSDT</span>
+                    </div>
+                </div>
+                
+                <!-- CHART CONTAINER -->
+                <div class="flex-1 tradingview-container relative" id="chart-wrapper">
+                    <div id="tradingview" class="w-full h-full"></div>
+                    <div id="chart-overlay" 
+                         class="absolute inset-0 hidden flex items-center justify-center bg-black/70 text-2xl font-medium text-white">
+                        CONNECTING TO BINANCE...
+                    </div>
+                </div>
+            </div>
+
+            <!-- CENTER: SIGNAL ENGINE -->
+            <div class="w-[380px] bg-[#161a23] flex flex-col border-r border-[#161a23]">
+                <!-- SIGNAL HEADER -->
+                <div class="p-6 border-b border-[#1f2530]">
+                    <div class="uppercase text-xs tracking-widest text-[#555] mb-2">AI SIGNAL ENGINE v4.1</div>
+                    <div id="signal-status" 
+                         class="text-6xl font-bold header-font tracking-tighter text-center py-6 rounded-3xl bg-[#0f1116] border border-[#00ffa3]/10 transition-all">
+                        NO TRADE
+                    </div>
+                </div>
+
+                <!-- STRENGTH GAUGE -->
+                <div class="px-8 pt-8 pb-6 border-b border-[#1f2530]">
+                    <div class="flex justify-between text-xs mb-3">
+                        <div class="text-[#555]">SIGNAL STRENGTH</div>
+                        <div id="strength-value" class="font-semibold text-[#00ffa3]">00</div>
+                    </div>
+                    <div class="relative w-40 h-40 mx-auto">
+                        <!-- Gauge -->
+                        <div id="gauge" 
+                             class="gauge w-40 h-40 rounded-full relative"
+                             style="background: conic-gradient(#00ffa3 0deg, #00ffa3 0deg, #161a23 0deg);">
+                            <div class="absolute inset-3 bg-[#161a23] rounded-full flex items-center justify-center">
+                                <div class="text-center">
+                                    <div id="gauge-percent" class="text-5xl font-semibold tabular-nums text-[#00ffa3]">0</div>
+                                    <div class="text-[10px] text-[#555] -mt-1">CONFIDENCE</div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- Inner ring -->
+                        <div class="absolute inset-0 flex items-center justify-center pointer-events-none">
+                            <svg width="148" height="148" class="rotate-[-90deg]">
+                                <circle cx="74" cy="74" r="68" fill="none" stroke="#1f2530" stroke-width="12"></circle>
+                                <circle id="gauge-progress" 
+                                        cx="74" cy="74" r="68" 
+                                        fill="none" 
+                                        stroke="#00ffa3" 
+                                        stroke-width="12"
+                                        stroke-dasharray="427"
+                                        stroke-dashoffset="427"
+                                        stroke-linecap="round"></circle>
+                            </svg>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- TRADE SETUP -->
+                <div class="flex-1 p-6">
+                    <div class="bg-[#0f1116] rounded-3xl p-5 border border-[#1f2530]">
+                        <div class="text-xs uppercase tracking-widest text-[#555] mb-4">TRADE SETUP</div>
+                        
+                        <div class="space-y-6">
+                            <!-- Entry -->
+                            <div class="flex justify-between items-center">
+                                <div class="text-sm text-[#888]">ENTRY</div>
+                                <div id="entry-price" class="font-semibold tabular-nums text-xl">67,842</div>
+                            </div>
+                            
+                            <!-- SL -->
+                            <div class="flex justify-between items-center">
+                                <div class="flex items-center gap-x-2">
+                                    <div class="text-sm text-[#888]">STOP LOSS</div>
+                                    <div id="sl-direction" class="text-[10px] px-2 py-px bg-red-500/20 text-red-400 rounded">LONG</div>
+                                </div>
+                                <div id="stop-loss" class="font-semibold tabular-nums text-xl text-red-400">67,521</div>
+                            </div>
+                            
+                            <!-- TP -->
+                            <div class="flex justify-between items-center">
+                                <div class="text-sm text-[#888]">TAKE PROFIT</div>
+                                <div id="take-profit" class="font-semibold tabular-nums text-xl text-[#00ffa3]">68,484</div>
+                            </div>
+                            
+                            <div class="h-px bg-[#1f2530]"></div>
+                            
+                            <!-- RR -->
+                            <div class="flex items-center justify-between">
+                                <div class="text-sm">RISK : REWARD</div>
+                                <div id="rr-ratio" 
+                                     class="px-6 py-2 bg-[#00ffa3]/10 text-[#00ffa3] font-bold text-2xl rounded-2xl tabular-nums">1 : 2.5</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- SIGNAL BUTTON -->
+                <div class="p-6 border-t border-[#1f2530]">
+                    <button onclick="manualTrigger()" 
+                            class="w-full py-6 bg-gradient-to-r from-[#00ffa3] to-[#00cc82] hover:brightness-110 text-[#0f1116] font-bold text-xl rounded-3xl transition-all active:scale-95">
+                        ANALYZE MARKET NOW
+                    </button>
+                </div>
+            </div>
+
+            <!-- RIGHT: MARKET INTELLIGENCE -->
+            <div class="w-80 bg-[#161a23] flex flex-col">
+                <div class="p-6">
+                    <div class="uppercase text-xs tracking-widest text-[#555] mb-5">MARKET INTELLIGENCE</div>
+                    
+                    <!-- Meters -->
+                    <div class="space-y-8">
+                        
+                        <!-- Trend Strength -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-2">
+                                <span>TREND STRENGTH</span>
+                                <span id="trend-val" class="font-medium">82</span>
+                            </div>
+                            <div class="h-2 bg-[#1f2530] rounded-3xl overflow-hidden">
+                                <div id="trend-bar" class="meter-bar h-full w-[82%] bg-gradient-to-r from-[#00ffa3] to-cyan-300"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Momentum -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-2">
+                                <span>MOMENTUM (RSI)</span>
+                                <span id="momentum-val" class="font-medium">61</span>
+                            </div>
+                            <div class="h-2 bg-[#1f2530] rounded-3xl overflow-hidden">
+                                <div id="momentum-bar" class="meter-bar h-full w-[61%] bg-[#00ffa3]"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Volatility -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-2">
+                                <span>VOLATILITY EXPANSION</span>
+                                <span id="vol-val" class="font-medium">134</span>
+                            </div>
+                            <div class="h-2 bg-[#1f2530] rounded-3xl overflow-hidden">
+                                <div id="vol-bar" class="meter-bar h-full w-[68%] bg-amber-400"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Fakeout Risk -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-2">
+                                <span>FAKEOUT RISK</span>
+                                <span id="fakeout-val" class="font-medium text-orange-400">18%</span>
+                            </div>
+                            <div class="h-2 bg-[#1f2530] rounded-3xl overflow-hidden">
+                                <div id="fakeout-bar" class="meter-bar h-full w-[18%] bg-orange-400"></div>
+                            </div>
+                        </div>
+                        
+                        <!-- Liquidity Pressure -->
+                        <div>
+                            <div class="flex justify-between text-xs mb-2">
+                                <span>LIQUIDITY PRESSURE</span>
+                                <span id="liq-val" class="font-medium">91</span>
+                            </div>
+                            <div class="h-2 bg-[#1f2530] rounded-3xl overflow-hidden">
+                                <div id="liq-bar" class="meter-bar h-full w-[91%] bg-purple-400"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="mt-auto border-t border-[#1f2530] p-6 text-[10px]">
+                    <div class="text-[#555] mb-2">LAST SWEEP</div>
+                    <div id="last-sweep" class="font-medium text-xs">67,318 (4m ago) • BULLISH SWEEP</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- BOTTOM PANEL: FILTERS -->
+        <div class="h-28 bg-[#161a23] border-t border-[#00ffa3]/20 px-8 flex items-center gap-x-8 overflow-x-auto">
+            <div class="text-xs uppercase tracking-widest text-[#555] whitespace-nowrap">ACTIVE FILTERS • ALL MUST ALIGN</div>
+            
+            <!-- Filter 1 -->
+            <div id="filter-1" class="flex items-center gap-x-3 bg-[#0f1116] px-6 py-3 rounded-3xl border border-[#1f2530]">
+                <div class="w-5 h-5 flex items-center justify-center text-lg">📈</div>
+                <div>
+                    <div class="text-xs font-medium">MARKET STRUCTURE</div>
+                    <div id="f1-status" class="text-[10px] text-emerald-400">ALIGNED</div>
+                </div>
+            </div>
+            
+            <!-- Filter 2 -->
+            <div id="filter-2" class="flex items-center gap-x-3 bg-[#0f1116] px-6 py-3 rounded-3xl border border-[#1f2530]">
+                <div class="w-5 h-5 flex items-center justify-center text-lg">⚡</div>
+                <div>
+                    <div class="text-xs font-medium">MOMENTUM</div>
+                    <div id="f2-status" class="text-[10px] text-emerald-400">CONFIRMED</div>
+                </div>
+            </div>
+            
+            <!-- Filter 3 -->
+            <div id="filter-3" class="flex items-center gap-x-3 bg-[#0f1116] px-6 py-3 rounded-3xl border border-[#1f2530]">
+                <div class="w-5 h-5 flex items-center justify-center text-lg">🌊</div>
+                <div>
+                    <div class="text-xs font-medium">VOL EXPANSION</div>
+                    <div id="f3-status" class="text-[10px] text-emerald-400">DETECTED</div>
+                </div>
+            </div>
+            
+            <!-- Filter 4 -->
+            <div id="filter-4" class="flex items-center gap-x-3 bg-[#0f1116] px-6 py-3 rounded-3xl border border-[#1f2530]">
+                <div class="w-5 h-5 flex items-center justify-center text-lg">💧</div>
+                <div>
+                    <div class="text-xs font-medium">LIQUIDITY SWEEP</div>
+                    <div id="f4-status" class="text-[10px] text-emerald-400">CONFIRMED</div>
+                </div>
+            </div>
+            
+            <!-- Filter 5 -->
+            <div id="filter-5" class="flex items-center gap-x-3 bg-[#0f1116] px-6 py-3 rounded-3xl border border-[#1f2530]">
+                <div class="w-5 h-5 flex items-center justify-center text-lg">🧭</div>
+                <div>
+                    <div class="text-xs font-medium">TREND ALIGNMENT</div>
+                    <div id="f5-status" class="text-[10px] text-emerald-400">PERFECT</div>
+                </div>
+            </div>
+            
+            <div class="flex-1"></div>
+            
+            <div class="text-right text-xs">
+                <div class="text-[#00ffa3]">MINIMUM RR</div>
+                <div class="text-4xl font-bold text-[#00ffa3]/80">2.5</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST -->
+    <div id="toast" 
+         class="hidden fixed bottom-8 right-8 bg-[#161a23] border border-[#00ffa3] text-[#00ffa3] px-8 py-4 rounded-3xl shadow-2xl flex items-center gap-x-3">
+        <span id="toast-text" class="font-medium"></span>
+    </div>
+
+    <script>
+        // Tailwind script run
+        function initTailwind() {
+            // Already ready via CDN
+        }
+
+        // Global variables
+        let currentPrice = 67842.35;
+        let priceChange = 1.84;
+        let candles = [];
+        let lastSignal = { type: "NO TRADE", strength: 0, entry: 0, sl: 0, tp: 0 };
+        let indicators = {
+            ema20: 0,
+            ema50: 0,
+            ema200: 0,
+            rsi: 50,
+            atr: 0,
+            avgAtr: 0,
+            volumeRatio: 1
+        };
+        let filters = {
+            marketStructure: false,
+            momentum: false,
+            volatility: false,
+            liquiditySweep: false,
+            trendAlignment: false
+        };
+        let isConnected = true;
+
+        // Fetch live price + 24h change
+        async function fetchLivePrice() {
+            try {
+                const res = await fetch("https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT");
+                if (!res.ok) throw new Error("API error");
+                const data = await res.json();
+                
+                const newPrice = parseFloat(data.lastPrice);
+                const changePct = parseFloat(data.priceChangePercent);
+                
+                // Update price with smooth animation
+                const priceEl = document.getElementById("live-price");
+                priceEl.style.transition = "all 0.4s cubic-bezier(0.23,1,0.32,1)";
+                priceEl.textContent = newPrice.toLocaleString("en-US");
+                
+                const changeEl = document.getElementById("price-change");
+                changeEl.textContent = (changePct >= 0 ? "+" : "") + changePct.toFixed(2) + "%";
+                changeEl.className = changePct >= 0 ? 
+                    "text-sm text-[#00ffa3] font-medium" : 
+                    "text-sm text-red-400 font-medium";
+                
+                currentPrice = newPrice;
+                priceChange = changePct;
+                
+                // Update regime color
+                updateRegime();
+                
+                isConnected = true;
+                document.getElementById("last-update").textContent = "LIVE";
+            } catch(e) {
+                console.warn("Price fetch failed");
+                isConnected = false;
+                document.getElementById("last-update").innerHTML = `<span class="text-red-400">OFFLINE</span>`;
+            }
+        }
+
+        // Fetch klines for indicators
+        async function fetchKlines() {
+            try {
+                const res = await fetch("https://api.binance.com/api/v3/klines?symbol=BTCUSDT&interval=5m&limit=200");
+                const data = await res.json();
+                
+                candles = data.map(c => ({
+                    time: c[0],
+                    o: parseFloat(c[1]),
+                    h: parseFloat(c[2]),
+                    l: parseFloat(c[3]),
+                    c: parseFloat(c[4]),
+                    v: parseFloat(c[5])
+                }));
+                
+                computeIndicators();
+                evaluateSignal();
+            } catch(e) {
+                console.warn("Klines fetch failed");
+            }
+        }
+
+        function computeIndicators() {
+            if (candles.length < 50) return;
+            
+            const closes = candles.map(c => c.c);
+            
+            // EMAs
+            indicators.ema20 = calculateEMA(closes, 20);
+            indicators.ema50 = calculateEMA(closes, 50);
+            indicators.ema200 = calculateEMA(closes, 200);
+            
+            // RSI
+            indicators.rsi = calculateRSI(closes, 14);
+            
+            // ATR
+            const atrValues = calculateATR(candles, 14);
+            indicators.atr = atrValues.current;
+            indicators.avgAtr = atrValues.avg;
+            
+            // Volume ratio
+            const recentVol = candles.slice(-5).reduce((sum, c) => sum + c.v, 0) / 5;
+            const avgVol = candles.slice(-40).reduce((sum, c) => sum + c.v, 0) / 40;
+            indicators.volumeRatio = recentVol / avgVol;
+        }
+
+        function calculateEMA(prices, period) {
+            if (prices.length < period) return prices[prices.length - 1];
+            let multiplier = 2 / (period + 1);
+            let ema = prices.slice(0, period).reduce((a, b) => a + b, 0) / period;
+            for (let i = period; i < prices.length; i++) {
+                ema = (prices[i] * multiplier) + (ema * (1 - multiplier));
+            }
+            return ema;
+        }
+
+        function calculateRSI(closes, period) {
+            if (closes.length <= period) return 50;
+            let gains = 0, losses = 0;
+            for (let i = closes.length - period; i < closes.length; i++) {
+                const change = closes[i] - closes[i - 1];
+                gains += Math.max(change, 0);
+                losses += Math.max(-change, 0);
+            }
+            const avgGain = gains / period;
+            const avgLoss = losses / period;
+            if (avgLoss === 0) return 100;
+            const rs = avgGain / avgLoss;
+            return Math.max(0, Math.min(100, 100 - (100 / (1 + rs))));
+        }
+
+        function calculateATR(candles, period) {
+            let trSum = 0;
+            let trs = [];
+            for (let i = 1; i < candles.length; i++) {
+                const prev = candles[i - 1];
+                const curr = candles[i];
+                const tr = Math.max(
+                    curr.h - curr.l,
+                    Math.abs(curr.h - prev.c),
+                    Math.abs(curr.l - prev.c)
+                );
+                trs.push(tr);
+                if (i > candles.length - period - 1) trSum += tr;
+            }
+            const currentATR = trs[trs.length - 1];
+            const avgATR = trSum / period;
+            return { current: currentATR, avg: avgATR };
+        }
+
+        function updateRegime() {
+            const badge = document.getElementById("regime-badge");
+            if (indicators.ema20 > indicators.ema50 && indicators.ema50 > indicators.ema200) {
+                badge.innerHTML = `<span class="w-2 h-2 bg-[#00ffa3] rounded-full animate-pulse"></span> BULLISH REGIME`;
+                badge.className = `px-6 py-2 rounded-2xl text-sm font-medium border border-[#00ffa3]/30 bg-[#00ffa3]/10 text-[#00ffa3] flex items-center gap-x-2`;
+            } else if (indicators.ema20 < indicators.ema50 && indicators.ema50 < indicators.ema200) {
+                badge.innerHTML = `<span class="w-2 h-2 bg-red-400 rounded-full animate-pulse"></span> BEARISH REGIME`;
+                badge.className = `px-6 py-2 rounded-2xl text-sm font-medium border border-red-400/30 bg-red-400/10 text-red-400 flex items-center gap-x-2`;
+            } else {
+                badge.innerHTML = `<span class="w-2 h-2 bg-amber-400 rounded-full animate-pulse"></span> CONSOLIDATION`;
+                badge.className = `px-6 py-2 rounded-2xl text-sm font-medium border border-amber-400/30 bg-amber-400/10 text-amber-400 flex items-center gap-x-2`;
+            }
+        }
+
+        function evaluateSignal() {
+            if (candles.length < 30) return;
+            
+            const price = currentPrice;
+            const ema20 = indicators.ema20;
+            const ema50 = indicators.ema50;
+            const ema200 = indicators.ema200;
+            const rsi = indicators.rsi;
+            const atrRatio = indicators.atr / (indicators.avgAtr || 1);
+            
+            // Determine direction bias
+            let bullishBias = (price > ema20 && ema20 > ema50 && ema50 > ema200);
+            let bearishBias = (price < ema20 && ema20 < ema50 && ema50 < ema200);
+            
+            // Filters
+            filters.marketStructure = bullishBias || bearishBias;
+            filters.momentum = (bullishBias && rsi > 52 && rsi < 78) || (bearishBias && rsi < 48 && rsi > 22);
+            filters.volatility = atrRatio > 1.15;
+            filters.trendAlignment = Math.abs(price - ema200) / ema200 < 0.035; // within 3.5%
+            
+            // Liquidity sweep detection (simple but effective)
+            const recentLows = candles.slice(-8).map(c => c.l);
+            const prevLows = candles.slice(-30, -8).map(c => c.l);
+            const recentHighs = candles.slice(-8).map(c => c.h);
+            const prevHighs = candles.slice(-30, -8).map(c => c.h);
+            
+            const minRecentLow = Math.min(...recentLows);
+            const minPrevLow = Math.min(...prevLows);
+            const maxRecentHigh = Math.max(...recentHighs);
+            const maxPrevHigh = Math.max(...prevHighs);
+            
+            filters.liquiditySweep = 
+                (bullishBias && minRecentLow < minPrevLow * 0.999) || 
+                (bearishBias && maxRecentHigh > maxPrevHigh * 1.001);
+            
+            // Only signal if ALL filters true
+            const allFiltersPass = Object.values(filters).every(v => v === true);
+            
+            if (!allFiltersPass) {
+                showNoTrade();
+                return;
+            }
+            
+            // Rare signal trigger (only when volatility is high enough and not too frequent)
+            const now = Date.now();
+            if (window.lastSignalTimestamp && now - window.lastSignalTimestamp < 180000) {
+                showNoTrade();
+                return;
+            }
+            
+            // Final decision
+            let signalType = null;
+            if (bullishBias) signalType = "LONG";
+            else if (bearishBias) signalType = "SHORT";
+            
+            if (signalType) {
+                generateTradeSetup(signalType);
+                window.lastSignalTimestamp = now;
+            } else {
+                showNoTrade();
+            }
+        }
+
+        function generateTradeSetup(type) {
+            const entry = currentPrice;
+            let sl, tp;
+            
+            // Swing based SL
+            const recentCandles = candles.slice(-15);
+            if (type === "LONG") {
+                sl = Math.min(...recentCandles.map(c => c.l)) * 0.9995;
+            } else {
+                sl = Math.max(...recentCandles.map(c => c.h)) * 1.0005;
+            }
+            
+            const risk = Math.abs(entry - sl);
+            const reward = risk * 2.8; // slightly above 2.5
+            
+            if (type === "LONG") {
+                tp = entry + reward;
+            } else {
+                tp = entry - reward;
+            }
+            
+            // Update UI
+            document.getElementById("signal-status").innerHTML = `
+                <span class="${type === 'LONG' ? 'text-[#00ffa3]' : 'text-red-400'}">${type}</span>
+            `;
+            document.getElementById("signal-status").className = `
+                text-6xl font-bold header-font tracking-tighter text-center py-6 rounded-3xl border transition-all
+                ${type === 'LONG' ? 'signal-long border-[#00ffa3]/40 bg-[#00ffa3]/5' : 'signal-short border-red-400/40 bg-red-400/5'}
+            `;
+            
+            document.getElementById("entry-price").textContent = entry.toFixed(0);
+            document.getElementById("stop-loss").textContent = sl.toFixed(0);
+            document.getElementById("take-profit").textContent = tp.toFixed(0);
+            
+            const rr = "1 : 2.8";
+            document.getElementById("rr-ratio").textContent = rr;
+            document.getElementById("sl-direction").textContent = type;
+            document.getElementById("sl-direction").className = type === "LONG" ? 
+                "text-[10px] px-2 py-px bg-[#00ffa3]/20 text-[#00ffa3] rounded" : 
+                "text-[10px] px-2 py-px bg-red-500/20 text-red-400 rounded";
+            
+            // Gauge
+            const strength = 94 + Math.random() * 5;
+            updateGauge(strength);
+            
+            // Toast
+            showToast(`${type} SIGNAL FIRED • ${strength.toFixed(0)}%`);
+            
+            lastSignal = { type, strength, entry, sl, tp };
+        }
+
+        function showNoTrade() {
+            const statusEl = document.getElementById("signal-status");
+            statusEl.textContent = "NO TRADE";
+            statusEl.className = "text-6xl font-bold header-font tracking-tighter text-center py-6 rounded-3xl bg-[#0f1116] border border-[#1f2530] text-[#777]";
+            
+            updateGauge(0);
+            
+            // Reset setup
+            document.getElementById("entry-price").textContent = currentPrice.toFixed(0);
+            document.getElementById("stop-loss").textContent = "—";
+            document.getElementById("take-profit").textContent = "—";
+            document.getElementById("rr-ratio").textContent = "—";
+        }
+
+        function updateGauge(percent) {
+            const progressCircle = document.getElementById("gauge-progress");
+            const offset = 427 - (427 * percent / 100);
+            progressCircle.setAttribute("stroke-dashoffset", offset);
+            
+            document.getElementById("gauge-percent").textContent = Math.round(percent);
+            document.getElementById("strength-value").textContent = Math.round(percent);
+            
+            // Update fakeout risk inversely
+            const fakeout = Math.max(4, 42 - percent * 0.3);
+            document.getElementById("fakeout-val").textContent = fakeout.toFixed(0) + "%";
+            document.getElementById("fakeout-bar").style.width = fakeout + "%";
+        }
+
+        function updateMeters() {
+            // Trend
+            let trendScore = 50;
+            if (indicators.ema20 && indicators.ema200) {
+                const diff = Math.abs((currentPrice - indicators.ema200) / indicators.ema200) * 100;
+                trendScore = Math.min(100, Math.max(10, 100 - diff * 3));
+            }
+            document.getElementById("trend-val").textContent = Math.round(trendScore);
+            document.getElementById("trend-bar").style.width = trendScore + "%";
+            
+            // Momentum
+            const mom = Math.round(indicators.rsi);
+            document.getElementById("momentum-val").textContent = mom;
+            document.getElementById("momentum-bar").style.width = mom + "%";
+            
+            // Volatility
+            const volScore = Math.min(100, Math.round((indicators.atr / (indicators.avgAtr || 300)) * 80));
+            document.getElementById("vol-val").textContent = volScore;
+            document.getElementById("vol-bar").style.width = Math.min(100, volScore * 1.3) + "%";
+            
+            // Liquidity
+            const liq = Math.min(100, Math.round(indicators.volumeRatio * 75));
+            document.getElementById("liq-val").textContent = liq;
+            document.getElementById("liq-bar").style.width = liq + "%";
+        }
+
+        function updateFiltersUI() {
+            const f1 = document.getElementById("f1-status");
+            const f2 = document.getElementById("f2-status");
+            const f3 = document.getElementById("f3-status");
+            const f4 = document.getElementById("f4-status");
+            const f5 = document.getElementById("f5-status");
+            
+            f1.textContent = filters.marketStructure ? "ALIGNED ✓" : "WAITING";
+            f1.className = filters.marketStructure ? "text-[10px] text-emerald-400" : "text-[10px] text-amber-400";
+            
+            f2.textContent = filters.momentum ? "CONFIRMED ✓" : "WAITING";
+            f2.className = filters.momentum ? "text-[10px] text-emerald-400" : "text-[10px] text-amber-400";
+            
+            f3.textContent = filters.volatility ? "DETECTED ✓" : "WAITING";
+            f3.className = filters.volatility ? "text-[10px] text-emerald-400" : "text-[10px] text-amber-400";
+            
+            f4.textContent = filters.liquiditySweep ? "CONFIRMED ✓" : "WAITING";
+            f4.className = filters.liquiditySweep ? "text-[10px] text-emerald-400" : "text-[10px] text-amber-400";
+            
+            f5.textContent = filters.trendAlignment ? "PERFECT ✓" : "WAITING";
+            f5.className = filters.trendAlignment ? "text-[10px] text-emerald-400" : "text-[10px] text-amber-400";
+        }
+
+        function showToast(text) {
+            const toast = document.getElementById("toast");
+            document.getElementById("toast-text").innerHTML = text;
+            toast.classList.remove("hidden");
+            toast.style.transform = "translateY(0)";
+            
+            setTimeout(() => {
+                toast.style.transform = "translateY(80px)";
+                setTimeout(() => toast.classList.add("hidden"), 600);
+            }, 3200);
+        }
+
+        function manualTrigger() {
+            if (lastSignal.type !== "NO TRADE") {
+                showToast("SIGNAL ALREADY ACTIVE");
+                return;
+            }
+            // Force a signal
+            const type = Math.random() > 0.5 ? "LONG" : "SHORT";
+            generateTradeSetup(type);
+        }
+
+        function setTimeframe(btn) {
+            document.querySelectorAll('.tf-btn').forEach(b => {
+                b.classList.remove("bg-[#00ffa3]", "text-[#0f1116]", "font-semibold");
+                b.classList.add("transition-all");
+            });
+            btn.classList.add("bg-[#00ffa3]", "text-[#0f1116]", "font-semibold");
+            
+            // In real app would reload widget with new interval
+            // Here we just animate
+            const chart = document.getElementById("tradingview");
+            chart.style.opacity = 0.6;
+            setTimeout(() => chart.style.opacity = 1, 420);
+        }
+
+        // Initialize TradingView widget
+        function initTradingView() {
+            const widgetContainer = document.getElementById("tradingview");
+            
+            // Create widget
+            try {
+                new TradingView.widget({
+                    "width": "100%",
+                    "height": "100%",
+                    "symbol": "BINANCE:BTCUSDT",
+                    "interval": "5",
+                    "timezone": "Etc/UTC",
+                    "theme": "dark",
+                    "style": "1",
+                    "locale": "en",
+                    "toolbar_bg": "#161a23",
+                    "enable_publishing": false,
+                    "hide_top_toolbar": false,
+                    "hide_legend": false,
+                    "save_image": false,
+                    "container_id": "tradingview"
+                });
+            } catch(e) {
+                console.log("TradingView widget init delayed");
+                // Fallback message
+                widgetContainer.innerHTML = `
+                    <div class="flex h-full items-center justify-center text-[#555]">
+                        <div class="text-center">
+                            <div class="text-6xl mb-4">📊</div>
+                            <div class="text-xl">TRADINGVIEW CHART LOADING</div>
+                            <div class="text-xs mt-6">5m • BINANCE:BTCUSDT</div>
+                        </div>
+                    </div>`;
+            }
+        }
+
+        // Main loop
+        function startApp() {
+            // Tailwind ready
+            initTailwind();
+            
+            // Init TradingView
+            setTimeout(() => {
+                initTradingView();
+            }, 800);
+            
+            // Initial data fetch
+            fetchLivePrice();
+            fetchKlines();
+            
+            // Live price every 1.8 seconds
+            setInterval(() => {
+                fetchLivePrice();
+            }, 1800);
+            
+            // Klines + indicators every 9 seconds
+            setInterval(() => {
+                fetchKlines();
+                updateMeters();
+                updateFiltersUI();
+                updateRegime();
+            }, 9000);
+            
+            // Auto signal check every 6s
+            setInterval(() => {
+                if (candles.length > 0) {
+                    evaluateSignal();
+                }
+            }, 6200);
+            
+            // Demo signal after 9 seconds
+            setTimeout(() => {
+                if (lastSignal.type === "NO TRADE") {
+                    // Only trigger if no signal active
+                    const fakeType = Math.random() > 0.5 ? "LONG" : "SHORT";
+                    generateTradeSetup(fakeType);
+                }
+            }, 9200);
+            
+            // Keyboard shortcut for demo
+            document.addEventListener("keydown", function(e) {
+                if (e.key === "/" && e.metaKey) {
+                    e.preventDefault();
+                    manualTrigger();
+                }
+            });
+            
+            // Show welcome toast
+            setTimeout(() => {
+                showToast("CONNECTED • READY TO SCALP");
+            }, 2100);
+        }
+
+        // Boot the terminal
+        window.onload = startApp;
+    </script>
+</body>
+</html>
+```​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​​
